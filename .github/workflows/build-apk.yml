@@ -42,12 +42,20 @@ jobs:
           PROJ_DIR=$(find extracted_proj -maxdepth 4 -name "settings.gradle.kts" -printf "%h\n" | head -n 1 || true)
           if [ -z "$PROJ_DIR" ]; then
             echo "settings.gradle.kts를 찾을 수 없습니다."
-            find extracted_proj -maxdepth 4
             exit 1
           fi
 
           echo "Building in: $PROJ_DIR"
           cd "$PROJ_DIR"
+
+          # MainActivity.kt 825~826행 문자열 줄바꿈 깨짐 자동 수리
+          python3 -c '
+          p = "app/src/main/java/com/e7macro/profilecard/MainActivity.kt"
+          s = open(p, encoding="utf-8").read()
+          s = s.replace("lastCritiqueNote}]\n\" else", "lastCritiqueNote}]\\n\" else")
+          open(p, "w", encoding="utf-8").write(s)
+          '
+
           gradle assembleDebug --no-daemon --stacktrace
           echo "APK_PATH=$PWD/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
 
